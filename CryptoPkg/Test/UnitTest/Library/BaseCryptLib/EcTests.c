@@ -212,11 +212,17 @@ TestVerifyEcBasic (
     //
     // Basic EC functions unit test
     //
+    EcGroupFree (Group);
     Group = EcGroupInit (EcCurveList[CurveCount]);
     if (Group == NULL) {
       return UNIT_TEST_ERROR_TEST_FAILED;
     }
 
+    EcPointDeInit (Point1, TRUE);
+    EcPointDeInit (Point2, TRUE);
+    EcPointDeInit (PointRes, TRUE);
+    BigNumFree (BnX, TRUE);
+    BigNumFree (BnY, TRUE);
     Point1   = EcPointInit (Group);
     Point2   = EcPointInit (Group);
     PointRes = EcPointInit (Group);
@@ -323,6 +329,8 @@ TestVerifyEcDh (
     //
     // ECDH functions unit test
     //
+    EcFree (Ec1);
+    EcFree (Ec2);
     Ec1 = EcNewByNid (EcCurveList[CurveCount]);
     if (Ec1 == NULL) {
       return UNIT_TEST_ERROR_TEST_FAILED;

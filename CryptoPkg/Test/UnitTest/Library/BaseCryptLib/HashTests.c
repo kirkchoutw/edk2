@@ -205,6 +205,7 @@ TestVerifyHash (
   UT_ASSERT_TRUE (Status);
 
   Status = HashTestContext->HashFinal (HashCopyContext, DigestCopy);
+  FreePool (HashCopyContext);
   UT_ASSERT_TRUE (Status);
 
   UT_ASSERT_MEM_EQUAL (Digest, HashTestContext->Digest, HashTestContext->DigestSize);

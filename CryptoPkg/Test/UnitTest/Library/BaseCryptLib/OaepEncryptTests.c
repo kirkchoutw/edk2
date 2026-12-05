@@ -380,6 +380,7 @@ CallRsaOaepEncrypt (
              CipherTextSize
              );
 
+  RsaFree (RsaContext);
   return Status;
 }
 
@@ -418,6 +419,7 @@ CallRsaOaepDecrypt (
              ClearTextSize
              );
 
+  RsaFree (RsaContext);
   return Status;
 }
 
@@ -681,6 +683,7 @@ TestVerifyRsaOaepEncryptInterface (
              );
   UT_ASSERT_FALSE (Status);
 
+  RsaFree (RsaContext);
   return UNIT_TEST_PASSED;
 }
 

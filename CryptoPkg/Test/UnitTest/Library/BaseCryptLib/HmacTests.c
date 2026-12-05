@@ -219,6 +219,7 @@ TestVerifyHmac (
   UT_ASSERT_TRUE (Status);
 
   Status = HmacTestContext->HmacFinal (HmacCopyContext, DigestCopy);
+  HmacTestContext->HmacFree (HmacCopyContext);
   UT_ASSERT_TRUE (Status);
 
   Status = HmacTestContext->HmacAll (HmacData, 8, HmacTestContext->Key, HmacTestContext->KeySize, DigestByAll);
