@@ -481,6 +481,8 @@ MacroUtAssertNotNull (
 {
   UINT64  Result;
 
+  Result = 0;
+
   //
   // This test passes because the pointer is never NULL.
   //

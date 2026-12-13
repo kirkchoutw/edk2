@@ -319,7 +319,7 @@ UnitTestAssertStatusEqual (
 BOOLEAN
 EFIAPI
 UnitTestAssertNotNull (
-  IN VOID         *Pointer,
+  IN CONST VOID   *Pointer,
   IN CONST CHAR8  *FunctionName,
   IN UINTN        LineNumber,
   IN CONST CHAR8  *FileName,
