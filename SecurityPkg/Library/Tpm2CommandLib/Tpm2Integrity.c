@@ -346,6 +346,8 @@ Tpm2PcrRead (
   UINTN                   Index;
   TPML_DIGEST             *PcrValuesOut;
   TPM2B_DIGEST            *Digests;
+  UINT8                   *Buffer;
+  UINT8                   *BufferEnd;
 
   //
   // Construct command
@@ -354,13 +356,17 @@ Tpm2PcrRead (
   SendBuffer.Header.commandCode = SwapBytes32 (TPM_CC_PCR_Read);
 
   SendBuffer.PcrSelectionIn.count = SwapBytes32 (PcrSelectionIn->count);
+  Buffer                          = (UINT8 *)SendBuffer.PcrSelectionIn.pcrSelections;
   for (Index = 0; Index < PcrSelectionIn->count; Index++) {
-    SendBuffer.PcrSelectionIn.pcrSelections[Index].hash         = SwapBytes16 (PcrSelectionIn->pcrSelections[Index].hash);
-    SendBuffer.PcrSelectionIn.pcrSelections[Index].sizeofSelect = PcrSelectionIn->pcrSelections[Index].sizeofSelect;
-    CopyMem (&SendBuffer.PcrSelectionIn.pcrSelections[Index].pcrSelect, &PcrSelectionIn->pcrSelections[Index].pcrSelect, SendBuffer.PcrSelectionIn.pcrSelections[Index].sizeofSelect);
+    WriteUnaligned16 ((UINT16 *)Buffer, SwapBytes16 (PcrSelectionIn->pcrSelections[Index].hash));
+    Buffer          += sizeof (UINT16);
+    *(UINT8 *)Buffer = PcrSelectionIn->pcrSelections[Index].sizeofSelect;
+    Buffer++;
+    CopyMem (Buffer, PcrSelectionIn->pcrSelections[Index].pcrSelect, PcrSelectionIn->pcrSelections[Index].sizeofSelect);
+    Buffer += PcrSelectionIn->pcrSelections[Index].sizeofSelect;
   }
 
-  SendBufferSize              = sizeof (SendBuffer.Header) + sizeof (SendBuffer.PcrSelectionIn.count) + sizeof (SendBuffer.PcrSelectionIn.pcrSelections[0]) * PcrSelectionIn->count;
+  SendBufferSize              = (UINT32)(Buffer - (UINT8 *)&SendBuffer);
   SendBuffer.Header.paramSize = SwapBytes32 (SendBufferSize);
 
   //
@@ -410,25 +416,35 @@ Tpm2PcrRead (
     return EFI_DEVICE_ERROR;
   }
 
-  if (RecvBufferSize < sizeof (TPM2_RESPONSE_HEADER) + sizeof (RecvBuffer.PcrUpdateCounter) + sizeof (RecvBuffer.PcrSelectionOut.count) + sizeof (RecvBuffer.PcrSelectionOut.pcrSelections[0]) * PcrSelectionOut->count) {
-    DEBUG ((DEBUG_ERROR, "Tpm2PcrRead - RecvBufferSize Error - %x\n", RecvBufferSize));
-    return EFI_DEVICE_ERROR;
-  }
-
+  Buffer    = (UINT8 *)RecvBuffer.PcrSelectionOut.pcrSelections;
+  BufferEnd = (UINT8 *)&RecvBuffer + RecvBufferSize;
   for (Index = 0; Index < PcrSelectionOut->count; Index++) {
-    PcrSelectionOut->pcrSelections[Index].hash         = SwapBytes16 (RecvBuffer.PcrSelectionOut.pcrSelections[Index].hash);
-    PcrSelectionOut->pcrSelections[Index].sizeofSelect = RecvBuffer.PcrSelectionOut.pcrSelections[Index].sizeofSelect;
+    if ((UINTN)(BufferEnd - Buffer) < sizeof (UINT16) + sizeof (UINT8)) {
+      DEBUG ((DEBUG_ERROR, "Tpm2PcrRead - RecvBufferSize Error - %x\n", RecvBufferSize));
+      return EFI_DEVICE_ERROR;
+    }
+
+    PcrSelectionOut->pcrSelections[Index].hash         = SwapBytes16 (ReadUnaligned16 ((UINT16 *)Buffer));
+    Buffer                                            += sizeof (UINT16);
+    PcrSelectionOut->pcrSelections[Index].sizeofSelect = *(UINT8 *)Buffer;
+    Buffer++;
     if (PcrSelectionOut->pcrSelections[Index].sizeofSelect > PCR_SELECT_MAX) {
       return EFI_DEVICE_ERROR;
     }
 
-    CopyMem (&PcrSelectionOut->pcrSelections[Index].pcrSelect, &RecvBuffer.PcrSelectionOut.pcrSelections[Index].pcrSelect, PcrSelectionOut->pcrSelections[Index].sizeofSelect);
+    if ((UINTN)(BufferEnd - Buffer) < PcrSelectionOut->pcrSelections[Index].sizeofSelect) {
+      DEBUG ((DEBUG_ERROR, "Tpm2PcrRead - RecvBufferSize Error - %x\n", RecvBufferSize));
+      return EFI_DEVICE_ERROR;
+    }
+
+    CopyMem (&PcrSelectionOut->pcrSelections[Index].pcrSelect, Buffer, PcrSelectionOut->pcrSelections[Index].sizeofSelect);
+    Buffer += PcrSelectionOut->pcrSelections[Index].sizeofSelect;
   }
 
   //
   // PcrValues
   //
-  PcrValuesOut     = (TPML_DIGEST *)((UINT8 *)&RecvBuffer + sizeof (TPM2_RESPONSE_HEADER) + sizeof (RecvBuffer.PcrUpdateCounter) + sizeof (RecvBuffer.PcrSelectionOut.count) + sizeof (RecvBuffer.PcrSelectionOut.pcrSelections[0]) * PcrSelectionOut->count);
+  PcrValuesOut     = (TPML_DIGEST *)Buffer;
   PcrValues->count = SwapBytes32 (PcrValuesOut->count);
   //
   // The number of digests in list is not greater than 8 per TPML_DIGEST definition
