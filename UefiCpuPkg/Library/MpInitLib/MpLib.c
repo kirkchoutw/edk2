@@ -3364,6 +3364,13 @@ StartupThisAPWorker (
   }
 
   //
+  // Check whether specified AP is busy
+  //
+  if (GetApState (&CpuMpData->CpuData[ProcessorNumber]) != CpuStateIdle) {
+    return EFI_NOT_READY;
+  }
+
+  //
   // If WaitEvent is not NULL, execute in non-blocking mode.
   // BSP saves data for CheckAPsStatus(), and returns EFI_SUCCESS.
   // CheckAPsStatus() will check completion and timeout periodically.
