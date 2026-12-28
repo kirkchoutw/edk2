@@ -162,6 +162,107 @@ ExtractDriveAndPath (
   return EFI_SUCCESS;
 }
 
+/**
+  Build the path of a directory from the names reported by the file system.
+
+  A file system may open a directory by a name that is not the one in its
+  directory listing. For example, FAT ignores trailing periods and spaces, and
+  accepts 8.3 short names. The shell looks up the current directory in the
+  directory listing, so it needs the listed names.
+
+  If the file system does not report a usable name, the name from Path is kept.
+
+  The caller must free the returned buffer.
+
+  @param[in]    Drive       The drive identifier, for example "fs0:".
+  @param[in]    Path        The absolute path on Drive, beginning with '\'.
+
+  @retval       NULL        A directory in Path could not be opened, or a memory
+                            allocation failed.
+  @return                   The absolute path on Drive, beginning with '\'.
+**/
+STATIC
+CHAR16 *
+GetReportedPath (
+  IN CONST CHAR16  *Drive,
+  IN CONST CHAR16  *Path
+  )
+{
+  EFI_STATUS         Status;
+  SHELL_FILE_HANDLE  Handle;
+  EFI_FILE_INFO      *FileInfo;
+  CONST CHAR16       *Name;
+  CONST CHAR16       *NameEnd;
+  CHAR16             *FullPath;
+  UINTN              FullPathSize;
+  UINTN              ParentLength;
+
+  FullPath     = NULL;
+  FullPathSize = 0;
+
+  if ((StrnCatGrow (&FullPath, &FullPathSize, Drive, 0) == NULL) ||
+      (StrnCatGrow (&FullPath, &FullPathSize, L"\\", 0) == NULL))
+  {
+    return NULL;
+  }
+
+  for (Name = Path; ; Name = NameEnd) {
+    while (*Name == L'\\') {
+      Name++;
+    }
+
+    if (*Name == CHAR_NULL) {
+      break;
+    }
+
+    for (NameEnd = Name; *NameEnd != CHAR_NULL && *NameEnd != L'\\'; NameEnd++) {
+    }
+
+    if (FullPath[StrLen (FullPath) - 1] != L'\\') {
+      if (StrnCatGrow (&FullPath, &FullPathSize, L"\\", 0) == NULL) {
+        return NULL;
+      }
+    }
+
+    ParentLength = StrLen (FullPath);
+    if (StrnCatGrow (&FullPath, &FullPathSize, Name, NameEnd - Name) == NULL) {
+      return NULL;
+    }
+
+    Status = ShellOpenFileByName (FullPath, &Handle, EFI_FILE_MODE_READ, 0);
+    if (EFI_ERROR (Status)) {
+      FreePool (FullPath);
+      return NULL;
+    }
+
+    FileInfo = ShellGetFileInfo (Handle);
+    ShellCloseFile (&Handle);
+
+    if (FileInfo != NULL) {
+      //
+      // Some file systems report a path instead of a single name. Ignore it.
+      //
+      if ((FileInfo->FileName[0] != CHAR_NULL) && (StrStr (FileInfo->FileName, L"\\") == NULL)) {
+        FullPath[ParentLength] = CHAR_NULL;
+        StrnCatGrow (&FullPath, &FullPathSize, FileInfo->FileName, 0);
+      }
+
+      FreePool (FileInfo);
+
+      if (FullPath == NULL) {
+        return NULL;
+      }
+    }
+  }
+
+  //
+  // Remove the drive identifier.
+  //
+  CopyMem (FullPath, FullPath + StrLen (Drive), StrSize (FullPath + StrLen (Drive)));
+
+  return FullPath;
+}
+
 /** Main function of the 'Cd' command.
 
   @param[in] Package    List of input parameter for the command.
@@ -284,6 +385,12 @@ MainCmdCd (
           ShellPrintHiiDefaultEx (STRING_TOKEN (STR_GEN_NOT_DIR), gShellLevel2HiiHandle, L"cd", Param1Copy);
           ShellStatus = SHELL_NOT_FOUND;
         } else {
+          TempBuffer = GetReportedPath (Drive, Path);
+          if (TempBuffer != NULL) {
+            FreePool (Path);
+            Path = TempBuffer;
+          }
+
           Status = gEfiShellProtocol->SetCurDir (Drive, Path + 1);
           if (EFI_ERROR (Status)) {
             ShellPrintHiiDefaultEx (STRING_TOKEN (STR_GEN_DIR_NF), gShellLevel2HiiHandle, L"cd", Param1Copy);
