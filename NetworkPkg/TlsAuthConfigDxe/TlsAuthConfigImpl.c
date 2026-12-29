@@ -1436,7 +1436,18 @@ TlsAuthConfigAccessCallback (
     return EFI_OUT_OF_RESOURCES;
   }
 
-  HiiGetBrowserData (&gTlsAuthConfigGuid, mTlsAuthConfigStorageName, BufferSize, (UINT8 *)IfrNvData);
+  if (!HiiGetBrowserData (&gTlsAuthConfigGuid, mTlsAuthConfigStorageName, BufferSize, (UINT8 *)IfrNvData)) {
+    //
+    // Closing the form doesn't need the browser data, but the opened file
+    // still has to be cleaned up.
+    //
+    if (Action == EFI_BROWSER_ACTION_FORM_CLOSE) {
+      CleanFileContext (Private);
+    }
+
+    Status = EFI_NOT_FOUND;
+    goto EXIT;
+  }
 
   if ((Action != EFI_BROWSER_ACTION_CHANGED) &&
       (Action != EFI_BROWSER_ACTION_CHANGING) &&
