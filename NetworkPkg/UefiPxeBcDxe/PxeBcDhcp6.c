@@ -2526,7 +2526,7 @@ PxeBcDhcp6Sarr (
 
     Status = gBS->CreateEvent (EVT_TIMER, TPL_CALLBACK, NULL, NULL, &Timer);
     if (!EFI_ERROR (Status)) {
-      GetMappingTimeOut = TICKS_PER_SECOND * DadXmits.DupAddrDetectTransmits + PXEBC_DAD_ADDITIONAL_DELAY;
+      GetMappingTimeOut = MultU64x32 (TICKS_PER_SECOND, DadXmits.DupAddrDetectTransmits) + PXEBC_DAD_ADDITIONAL_DELAY;
       Status            = gBS->SetTimer (Timer, TimerRelative, GetMappingTimeOut);
       if (!EFI_ERROR (Status)) {
         do {
