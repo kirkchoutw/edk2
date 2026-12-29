@@ -161,8 +161,6 @@ DhcpOptionIsValid (
   INTN  Occur;
   INTN  Index;
 
-  Unit = 0;
-
   switch (Format->Type) {
     case DHCP_OPTION_SWITCH:
     case DHCP_OPTION_INT8:
@@ -181,9 +179,11 @@ DhcpOptionIsValid (
     case DHCP_OPTION_IPPAIR:
       Unit = 8;
       break;
-  }
 
-  ASSERT (Unit != 0);
+    default:
+      ASSERT (FALSE);
+      return FALSE;
+  }
 
   //
   // Validate that the option appears in the full units.
