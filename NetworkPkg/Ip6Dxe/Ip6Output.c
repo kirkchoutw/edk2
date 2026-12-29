@@ -316,7 +316,10 @@ Ip6SelectInterface (
     return IpSb->DefaultInterface;
   }
 
-  Ip6IsOneOfSetAddress (IpSb, &SelectedSource, &IpIf, NULL);
+  if (!Ip6IsOneOfSetAddress (IpSb, &SelectedSource, &IpIf, NULL)) {
+    return NULL;
+  }
+
   IP6_COPY_ADDRESS (Source, &SelectedSource);
 
   return IpIf;
