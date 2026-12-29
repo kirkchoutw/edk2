@@ -1038,7 +1038,11 @@ Ip4Groups (
   // is decremented each time an address is removed..
   //
   for (Index = IpInstance->GroupCount; Index > 0; Index--) {
-    ASSERT (IpInstance->Groups != NULL);
+    if (IpInstance->Groups == NULL) {
+      ASSERT (IpInstance->Groups != NULL);
+      break;
+    }
+
     Group = IpInstance->Groups[Index - 1];
     if ((GroupAddress == NULL) || EFI_IP4_EQUAL (&Group, GroupAddress)) {
       if (EFI_ERROR (Ip4LeaveGroup (IpInstance, NTOHL (Group)))) {
