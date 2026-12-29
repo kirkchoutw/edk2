@@ -1346,6 +1346,8 @@ WifiMgrDxeHiiConfigAccessRouteConfig (
                                  variable and its data.
   @retval EFI_UNSUPPORTED        The specified Action is not supported by the
                                  callback.
+  @retval EFI_NOT_FOUND          Failed to retrieve the uncommitted data from
+                                 the browser.
 
 **/
 EFI_STATUS
@@ -1405,7 +1407,11 @@ WifiMgrDxeHiiConfigAccessCallback (
   }
 
   if (Action != EFI_BROWSER_ACTION_FORM_OPEN) {
-    HiiGetBrowserData (&gWifiConfigFormSetGuid, mVendorStorageName, BufferSize, (UINT8 *)IfrNvData);
+    if (!HiiGetBrowserData (&gWifiConfigFormSetGuid, mVendorStorageName, BufferSize, (UINT8 *)IfrNvData)) {
+      ZeroMem (IfrNvData, BufferSize);
+      FreePool (IfrNvData);
+      return EFI_NOT_FOUND;
+    }
   }
 
   if (Action == EFI_BROWSER_ACTION_FORM_OPEN) {
