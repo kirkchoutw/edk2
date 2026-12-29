@@ -260,13 +260,15 @@ UpdateDeletePage (
   }
 
 ON_EXIT:
-  HiiUpdateForm (
-    Private->RegisteredHandle,
-    &gTlsAuthConfigGuid,
-    FormId,
-    StartOpCodeHandle,
-    EndOpCodeHandle
-    );
+  if ((StartOpCodeHandle != NULL) && (EndOpCodeHandle != NULL)) {
+    HiiUpdateForm (
+      Private->RegisteredHandle,
+      &gTlsAuthConfigGuid,
+      FormId,
+      StartOpCodeHandle,
+      EndOpCodeHandle
+      );
+  }
 
   if (StartOpCodeHandle != NULL) {
     HiiFreeOpCodeHandle (StartOpCodeHandle);
