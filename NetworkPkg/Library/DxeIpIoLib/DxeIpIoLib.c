@@ -765,10 +765,6 @@ IpIoCreateSndEntry (
 
 ON_ERROR:
 
-  if (OverrideData != NULL) {
-    FreePool (OverrideData);
-  }
-
   if (TxData != NULL) {
     FreePool (TxData);
   }
