@@ -597,12 +597,12 @@ Ip6DriverBindingStart (
       //
       // Clean the invalid ManualAddress configuration.
       //
-      Status = Ip6Cfg->SetData (
-                         Ip6Cfg,
-                         Ip6ConfigDataTypeManualAddress,
-                         0,
-                         NULL
-                         );
+      Ip6Cfg->SetData (
+                Ip6Cfg,
+                Ip6ConfigDataTypeManualAddress,
+                0,
+                NULL
+                );
       DEBUG ((DEBUG_WARN, "Ip6DriverBindingStart: Clean the invalid ManualAddress configuration.\n"));
     }
   }
@@ -622,12 +622,12 @@ Ip6DriverBindingStart (
       //
       // Clean the invalid Gateway configuration.
       //
-      Status = Ip6Cfg->SetData (
-                         Ip6Cfg,
-                         Ip6ConfigDataTypeGateway,
-                         0,
-                         NULL
-                         );
+      Ip6Cfg->SetData (
+                Ip6Cfg,
+                Ip6ConfigDataTypeGateway,
+                0,
+                NULL
+                );
       DEBUG ((DEBUG_WARN, "Ip6DriverBindingStart: Clean the invalid Gateway configuration.\n"));
     }
   }
