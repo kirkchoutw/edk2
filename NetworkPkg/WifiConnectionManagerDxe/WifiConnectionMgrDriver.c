@@ -446,9 +446,6 @@ WifiMgrDxeDriverBindingStop (
   }
 
   Nic = WIFI_MGR_DEVICE_DATA_FROM_IDENTIFIER (WifiMgrIdentifier);
-  if (Nic == NULL) {
-    return EFI_DEVICE_ERROR;
-  }
 
   //
   // Close Event
