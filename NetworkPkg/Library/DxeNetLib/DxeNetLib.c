@@ -1892,11 +1892,11 @@ NetLibDefaultUnload (
     // the devices in the handle database.
     //
     for (Index2 = 0; Index2 < DeviceHandleCount; Index2++) {
-      Status = gBS->DisconnectController (
-                      DeviceHandleBuffer[Index2],
-                      DriverBinding->DriverBindingHandle,
-                      NULL
-                      );
+      gBS->DisconnectController (
+             DeviceHandleBuffer[Index2],
+             DriverBinding->DriverBindingHandle,
+             NULL
+             );
     }
 
     //
