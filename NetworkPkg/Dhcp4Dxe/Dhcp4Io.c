@@ -481,6 +481,8 @@ DhcpCleanLease (
   @param[in]  DhcpSb                The DHCP service instance.
 
   @retval EFI_SUCCESS           One of the offer is selected.
+  @retval EFI_ABORTED           The options of the selected offer can't be parsed.
+  @retval Others                Failed to select or request the offer.
 
 **/
 EFI_STATUS
@@ -521,7 +523,17 @@ DhcpChooseOffer (
   DhcpSb->Selected  = Selected;
   DhcpSb->LastOffer = NULL;
   DhcpSb->Para      = NULL;
-  DhcpValidateOptions (Selected, &DhcpSb->Para);
+  Status            = DhcpValidateOptions (Selected, &DhcpSb->Para);
+
+  if (EFI_ERROR (Status)) {
+    //
+    // Drop the unusable offer. Return EFI_ABORTED because DhcpOnTimerTick
+    // ends the session on EFI_INVALID_PARAMETER instead of retrying.
+    //
+    FreePool (Selected);
+    DhcpSb->Selected = NULL;
+    return EFI_ABORTED;
+  }
 
   //
   // A bootp offer has been selected, save the lease status,
