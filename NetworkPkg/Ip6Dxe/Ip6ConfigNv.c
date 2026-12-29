@@ -1704,6 +1704,8 @@ Ip6GetCurrentSetting (
   @retval EFI_UNSUPPORTED        The specified Action is not supported by the
                                  callback. Currently not implemented.
   @retval EFI_INVALID_PARAMETER  Passed in the wrong parameter.
+  @retval EFI_NOT_FOUND          Failed to retrieve the uncommitted data from
+                                 the browser.
   @retval Others                 Other errors as indicated.
 
 **/
@@ -1758,7 +1760,10 @@ Ip6FormCallback (
 
   Status = EFI_SUCCESS;
 
-  HiiGetBrowserData (NULL, NULL, BufferSize, (UINT8 *)IfrNvData);
+  if (!HiiGetBrowserData (NULL, NULL, BufferSize, (UINT8 *)IfrNvData)) {
+    FreePool (IfrNvData);
+    return EFI_NOT_FOUND;
+  }
 
   if (Action == EFI_BROWSER_ACTION_CHANGING) {
     switch (QuestionId) {
