@@ -1243,6 +1243,7 @@ HttpParseMessageBody (
         //
         Parser->CurrentChunkSize = 0;
         Parser->State            = BodyParserChunkSize;
+      // Fall through
       case BodyParserChunkSize:
         if (!NET_IS_HEX_CHAR (*Char)) {
           if (*Char == ';') {
