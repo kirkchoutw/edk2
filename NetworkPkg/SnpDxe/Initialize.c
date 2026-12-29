@@ -202,11 +202,6 @@ SnpUndi32Initialize (
 
   OldTpl = gBS->RaiseTPL (TPL_CALLBACK);
 
-  if (Snp == NULL) {
-    EfiStatus = EFI_INVALID_PARAMETER;
-    goto ON_EXIT;
-  }
-
   switch (Snp->Mode.State) {
     case EfiSimpleNetworkStarted:
       break;
