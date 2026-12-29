@@ -114,6 +114,7 @@ Ip4FreeRouteTable (
   @param[in]       Netmask      The netmask of the destination
   @param[in]       Gateway      The next hop address
 
+  @retval EFI_INVALID_PARAMETER Netmask is not a valid netmask
   @retval EFI_ACCESS_DENIED     The same route already exists
   @retval EFI_OUT_OF_RESOURCES  Failed to allocate memory for the entry
   @retval EFI_SUCCESS           The route is added successfully.

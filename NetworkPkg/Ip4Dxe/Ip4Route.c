@@ -282,6 +282,7 @@ Ip4PurgeRouteCache (
   @param[in]       Netmask      The netmask of the destination
   @param[in]       Gateway      The next hop address
 
+  @retval EFI_INVALID_PARAMETER Netmask is not a valid netmask
   @retval EFI_ACCESS_DENIED     The same route already exists
   @retval EFI_OUT_OF_RESOURCES  Failed to allocate memory for the entry
   @retval EFI_SUCCESS           The route is added successfully.
@@ -298,12 +299,18 @@ Ip4AddRoute (
   LIST_ENTRY       *Head;
   LIST_ENTRY       *Entry;
   IP4_ROUTE_ENTRY  *RtEntry;
+  INTN             MaskLength;
+
+  MaskLength = NetGetMaskLength (Netmask);
+  if (MaskLength >= IP4_MASK_NUM) {
+    return EFI_INVALID_PARAMETER;
+  }
 
   //
   // All the route entries with the same netmask length are
   // link to the same route area
   //
-  Head = &(RtTable->RouteArea[NetGetMaskLength (Netmask)]);
+  Head = &(RtTable->RouteArea[MaskLength]);
 
   //
   // First check whether the route exists
@@ -360,8 +367,14 @@ Ip4DelRoute (
   LIST_ENTRY       *Entry;
   LIST_ENTRY       *Next;
   IP4_ROUTE_ENTRY  *RtEntry;
+  INTN             MaskLength;
 
-  Head = &(RtTable->RouteArea[NetGetMaskLength (Netmask)]);
+  MaskLength = NetGetMaskLength (Netmask);
+  if (MaskLength >= IP4_MASK_NUM) {
+    return EFI_NOT_FOUND;
+  }
+
+  Head = &(RtTable->RouteArea[MaskLength]);
 
   NET_LIST_FOR_EACH_SAFE (Entry, Next, Head) {
     RtEntry = NET_LIST_USER_STRUCT (Entry, IP4_ROUTE_ENTRY, Link);
