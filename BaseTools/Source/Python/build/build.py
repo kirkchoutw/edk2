@@ -772,7 +772,7 @@ class Build():
 
         GlobalData.gDatabasePath = os.path.normpath(os.path.join(GlobalData.gConfDirectory, GlobalData.gDatabasePath))
         if not os.path.exists(os.path.join(GlobalData.gConfDirectory, '.cache')):
-            os.makedirs(os.path.join(GlobalData.gConfDirectory, '.cache'))
+            os.makedirs(os.path.join(GlobalData.gConfDirectory, '.cache'), exist_ok=True)
         self.Db = BuildDB
         self.BuildDatabase = self.Db.BuildObject
         self.Platform = None
