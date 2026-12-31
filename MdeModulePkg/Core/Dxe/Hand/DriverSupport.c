@@ -415,6 +415,9 @@ CoreConnectSingleController (
   UINTN                                      SortIndex;
   BOOLEAN                                    OneStarted;
   BOOLEAN                                    DriverFound;
+  CONST CHAR8                                *DriverName;
+  EFI_DEVICE_PATH_PROTOCOL                   *DevicePath;
+  CHAR16                                     *DevicePathText;
 
   //
   // Initialize local variables
@@ -639,7 +642,12 @@ CoreConnectSingleController (
     for (Index = 0; (Index < NumberOfSortedDriverBindingProtocols) && !DriverFound; Index++) {
       if (SortedDriverBindingProtocols[Index] != NULL) {
         DriverBinding = SortedDriverBindingProtocols[Index];
+        DriverName    = CoreGetImageName (DriverBinding->ImageHandle);
         PERF_DRIVER_BINDING_SUPPORT_BEGIN (DriverBinding->DriverBindingHandle, ControllerHandle);
+        //
+        // One line per call: if this is the last line of the log, Supported() did not return.
+        //
+        DEBUG ((DEBUG_INFO, "[BIND] Supported? %a Ctrl=%p\n", DriverName, ControllerHandle));
         Status = DriverBinding->Supported (
                                   DriverBinding,
                                   ControllerHandle,
@@ -654,12 +662,29 @@ CoreConnectSingleController (
           // A driver was found that supports ControllerHandle, so attempt to start the driver
           // on ControllerHandle.
           //
+          DevicePathText = NULL;
+          if (!EFI_ERROR (CoreHandleProtocol (ControllerHandle, &gEfiDevicePathProtocolGuid, (VOID **)&DevicePath))) {
+            DevicePathText = ConvertDevicePathToText (DevicePath, FALSE, FALSE);
+          }
+
+          DEBUG ((
+            DEBUG_INFO,
+            "[BIND] Start --> %a Ctrl=%p %s\n",
+            DriverName,
+            ControllerHandle,
+            (DevicePathText != NULL) ? DevicePathText : L"(no device path)"
+            ));
+          if (DevicePathText != NULL) {
+            CoreFreePool (DevicePathText);
+          }
+
           PERF_DRIVER_BINDING_START_BEGIN (DriverBinding->DriverBindingHandle, ControllerHandle);
           Status = DriverBinding->Start (
                                     DriverBinding,
                                     ControllerHandle,
                                     RemainingDevicePath
                                     );
+          DEBUG ((DEBUG_INFO, "[BIND] Start <-- %a Ctrl=%p Status=%r\n", DriverName, ControllerHandle, Status));
           PERF_DRIVER_BINDING_START_END (DriverBinding->DriverBindingHandle, ControllerHandle);
 
           if (!EFI_ERROR (Status)) {
