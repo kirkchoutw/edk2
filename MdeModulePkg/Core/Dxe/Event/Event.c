@@ -143,6 +143,39 @@ CoreInitializeEventServices (
 }
 
 /**
+  Get the file name of the image that contains a callback, for trace messages.
+
+  @param  Address                The address of the callback
+
+  @return The file name without its path, or "(unknown)".
+
+**/
+STATIC
+CONST CHAR8 *
+GetCallbackImageName (
+  IN UINTN  Address
+  )
+{
+  UINTN        ImageBase;
+  CONST CHAR8  *Name;
+  CONST CHAR8  *Char;
+
+  ImageBase = PeCoffSearchImageBase (Address);
+  Name      = (ImageBase == 0) ? NULL : PeCoffLoaderGetPdbPointer ((VOID *)ImageBase);
+  if (Name == NULL) {
+    return "(unknown)";
+  }
+
+  for (Char = Name; *Char != '\0'; Char++) {
+    if ((*Char == '\\') || (*Char == '/')) {
+      Name = Char + 1;
+    }
+  }
+
+  return Name;
+}
+
+/**
   Dispatches all pending events.
 
   @param  Priority               The task priority level of event notifications
@@ -154,8 +187,10 @@ CoreDispatchEventNotifies (
   IN EFI_TPL  Priority
   )
 {
-  IEVENT      *Event;
-  LIST_ENTRY  *Head;
+  IEVENT            *Event;
+  LIST_ENTRY        *Head;
+  EFI_EVENT_NOTIFY  NotifyFunction;
+  CONST CHAR8       *TraceName;
 
   CoreAcquireEventLock ();
   ASSERT (gEventQueueLock.OwnerTpl == Priority);
@@ -191,7 +226,29 @@ CoreDispatchEventNotifies (
       }
     }
 
-    Event->NotifyFunction (Event, Event->NotifyContext);
+    //
+    // Trace. The callback may close and free the event, so do not touch Event after the call.
+    // The idle event only puts the CPU to sleep and fires continuously, so it is not traced.
+    //
+    NotifyFunction = Event->NotifyFunction;
+    TraceName      = NULL;
+    if (!CompareGuid (&Event->EventGroup, &gIdleLoopEventGuid)) {
+      TraceName = GetCallbackImageName ((UINTN)NotifyFunction);
+      DEBUG ((
+        DEBUG_INFO,
+        "[EVENT] --> %a Entry=%p Tpl=%d %a\n",
+        TraceName,
+        (VOID *)(UINTN)NotifyFunction,
+        (UINT32)Priority,
+        ((Event->Type & EVT_TIMER) != 0) ? "timer" : "event"
+        ));
+    }
+
+    NotifyFunction (Event, Event->NotifyContext);
+
+    if (TraceName != NULL) {
+      DEBUG ((DEBUG_INFO, "[EVENT] <-- %a Entry=%p\n", TraceName, (VOID *)(UINTN)NotifyFunction));
+    }
 
     //
     // Check for next pending event
