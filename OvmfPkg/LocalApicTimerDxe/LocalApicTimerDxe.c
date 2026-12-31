@@ -9,6 +9,7 @@ SPDX-License-Identifier: BSD-2-Clause-Patent
 **/
 
 #include <Library/NestedInterruptTplLib.h>
+#include <Library/PeCoffGetEntryPointLib.h>
 
 #include "LocalApicTimerDxe.h"
 
@@ -133,6 +134,52 @@ GetHypervisorApicTimerFrequency (
 }
 
 /**
+  Trace. Print the interrupted instruction about every 2 seconds, so that a hang
+  with interrupts enabled shows where the CPU is.
+
+  The offset can be passed to addr2line with the .debug file of the driver.
+
+  @param Rip    The address of the interrupted instruction
+  @param Tpl    The TPL of the interrupted code
+**/
+STATIC
+VOID
+TraceInterruptedRip (
+  IN UINT64   Rip,
+  IN EFI_TPL  Tpl
+  )
+{
+  STATIC UINT64  Elapsed;
+  UINTN          ImageBase;
+  CONST CHAR8    *Name;
+  CONST CHAR8    *Char;
+
+  //
+  // Both values are in 100 ns units.
+  //
+  Elapsed += mTimerPeriod;
+  if (Elapsed < 20000000) {
+    return;
+  }
+
+  Elapsed   = 0;
+  ImageBase = PeCoffSearchImageBase ((UINTN)Rip);
+  Name      = (ImageBase == 0) ? NULL : PeCoffLoaderGetPdbPointer ((VOID *)ImageBase);
+  if (Name == NULL) {
+    DEBUG ((DEBUG_INFO, "[RIP] (unknown) Rip=%lx Tpl=%d\n", Rip, (UINT32)Tpl));
+    return;
+  }
+
+  for (Char = Name; *Char != '\0'; Char++) {
+    if ((*Char == '\\') || (*Char == '/')) {
+      Name = Char + 1;
+    }
+  }
+
+  DEBUG ((DEBUG_INFO, "[RIP] %a+0x%lx Rip=%lx Tpl=%d\n", Name, Rip - ImageBase, Rip, (UINT32)Tpl));
+}
+
+/**
   Interrupt Handler.
 
   @param InterruptType    The type of interrupt that occurred
@@ -149,6 +196,8 @@ TimerInterruptHandler (
   EFI_TPL                        OriginalTPL;
 
   OriginalTPL = NestedInterruptRaiseTPL ();
+
+  TraceInterruptedRip (SystemContext.SystemContextX64->Rip, OriginalTPL);
 
   SendApicEoi ();
 

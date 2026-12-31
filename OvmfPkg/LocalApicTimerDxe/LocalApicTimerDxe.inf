@@ -28,6 +28,7 @@
   BaseLib
   DebugLib
   NestedInterruptTplLib
+  PeCoffGetEntryPointLib
   UefiDriverEntryPoint
   LocalApicLib
 
