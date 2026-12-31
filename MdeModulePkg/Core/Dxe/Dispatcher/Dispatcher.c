@@ -521,7 +521,9 @@ CoreDispatcher (
           );
         ASSERT (DriverEntry->ImageHandle != NULL);
 
+        DEBUG ((DEBUG_INFO, "[DXE] --> %g\n", &DriverEntry->FileName));
         Status = CoreStartImage (DriverEntry->ImageHandle, NULL, NULL);
+        DEBUG ((DEBUG_INFO, "[DXE] <-- %g Status=%r\n", &DriverEntry->FileName, Status));
 
         REPORT_STATUS_CODE_WITH_EXTENDED_DATA (
           EFI_PROGRESS_CODE,

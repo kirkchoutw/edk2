@@ -926,7 +926,9 @@ SmmDispatcher (
       //
       RegisterSmramProfileImage (DriverEntry, TRUE);
       PERF_START_IMAGE_BEGIN (DriverEntry->ImageHandle);
+      DEBUG ((DEBUG_INFO, "[SMM] --> %g Entry=%p\n", &DriverEntry->FileName, (VOID *)(UINTN)DriverEntry->ImageEntryPoint));
       Status = ((EFI_IMAGE_ENTRY_POINT)(UINTN)DriverEntry->ImageEntryPoint)(DriverEntry->ImageHandle, gST);
+      DEBUG ((DEBUG_INFO, "[SMM] <-- %g Status=%r\n", &DriverEntry->FileName, Status));
       PERF_START_IMAGE_END (DriverEntry->ImageHandle);
       if (EFI_ERROR (Status)) {
         DEBUG ((

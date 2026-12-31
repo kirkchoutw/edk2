@@ -1914,7 +1914,9 @@ PeiDispatcher (
             PeimEntryPoint = (EFI_PEIM_ENTRY_POINT2)(UINTN)EntryPoint;
 
             PERF_START_IMAGE_BEGIN (PeimFileHandle);
-            PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)&Private->Ps);
+            DEBUG ((DEBUG_INFO, "[PEI shadow] --> %g Entry=%p\n", PeimFileHandle, (VOID *)(UINTN)EntryPoint));
+            Status = PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)&Private->Ps);
+            DEBUG ((DEBUG_INFO, "[PEI shadow] <-- %g Status=%r\n", PeimFileHandle, Status));
             PERF_START_IMAGE_END (PeimFileHandle);
           }
 
@@ -2046,7 +2048,9 @@ PeiDispatcher (
                   // Call the PEIM entry point for PEIM driver
                   //
                   PeimEntryPoint = (EFI_PEIM_ENTRY_POINT2)(UINTN)EntryPoint;
-                  PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)PeiServices);
+                  DEBUG ((DEBUG_INFO, "[PEI] --> %g Entry=%p\n", PeimFileHandle, (VOID *)(UINTN)EntryPoint));
+                  Status = PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)PeiServices);
+                  DEBUG ((DEBUG_INFO, "[PEI] <-- %g Status=%r\n", PeimFileHandle, Status));
                   Private->PeimDispatchOnThisPass = TRUE;
                 } else {
                   //
@@ -2112,7 +2116,9 @@ PeiDispatcher (
               }
 
               ASSERT (PeimEntryPoint != NULL);
-              PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)PeiServices);
+              DEBUG ((DEBUG_INFO, "[PEI shadow] --> %g Entry=%p\n", PeimFileHandle, (VOID *)(UINTN)PeimEntryPoint));
+              Status = PeimEntryPoint (PeimFileHandle, (const EFI_PEI_SERVICES **)PeiServices);
+              DEBUG ((DEBUG_INFO, "[PEI shadow] <-- %g Status=%r\n", PeimFileHandle, Status));
               // PERF_END (PeiServices, L"PEIM", PeimFileHandle, 0);
 
               //

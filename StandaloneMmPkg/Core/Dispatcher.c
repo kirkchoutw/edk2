@@ -495,7 +495,9 @@ MmDispatcher (
       //
       DEBUG ((DEBUG_INFO, "StartImage - 0x%x (Standalone Mode)\n", DriverEntry->ImageEntryPoint));
       PERF_START_IMAGE_BEGIN (DriverEntry->ImageHandle);
+      DEBUG ((DEBUG_INFO, "[MM] --> %g Entry=%p\n", &DriverEntry->FileName, (VOID *)(UINTN)DriverEntry->ImageEntryPoint));
       Status = ((MM_IMAGE_ENTRY_POINT)(UINTN)DriverEntry->ImageEntryPoint)(DriverEntry->ImageHandle, &gMmCoreMmst);
+      DEBUG ((DEBUG_INFO, "[MM] <-- %g Status=%r\n", &DriverEntry->FileName, Status));
       PERF_START_IMAGE_END (DriverEntry->ImageHandle);
       if (EFI_ERROR (Status)) {
         DEBUG ((DEBUG_INFO, "StartImage Status - %r\n", Status));
