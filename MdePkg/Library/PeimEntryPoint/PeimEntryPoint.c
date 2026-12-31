@@ -38,6 +38,8 @@ _ModuleEntryPoint (
     ASSERT ((*PeiServices)->Hdr.Revision >= _gPeimRevision);
   }
 
+  DEBUG ((DEBUG_INFO, "[ENTRY] %a: inside image, running constructors\n", gEfiCallerBaseName));
+
   //
   // Call constructor for all libraries
   //
@@ -46,6 +48,7 @@ _ModuleEntryPoint (
   //
   // Call the driver entry point
   //
+  DEBUG ((DEBUG_INFO, "[ENTRY] %a: constructors done, calling driver entry point\n", gEfiCallerBaseName));
   return ProcessModuleEntryPointList (FileHandle, PeiServices);
 }
 
