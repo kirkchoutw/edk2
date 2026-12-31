@@ -142,6 +142,39 @@ MmCoreFindMmiEntry (
 }
 
 /**
+  Get the file name of the image that contains a handler, for trace messages.
+
+  @param  Address        The address of the handler
+
+  @return The file name without its path, or "(unknown)".
+
+**/
+STATIC
+CONST CHAR8 *
+GetCallbackImageName (
+  IN UINTN  Address
+  )
+{
+  UINTN        ImageBase;
+  CONST CHAR8  *Name;
+  CONST CHAR8  *Char;
+
+  ImageBase = PeCoffSearchImageBase (Address);
+  Name      = (ImageBase == 0) ? NULL : PeCoffLoaderGetPdbPointer ((VOID *)ImageBase);
+  if (Name == NULL) {
+    return "(unknown)";
+  }
+
+  for (Char = Name; *Char != '\0'; Char++) {
+    if ((*Char == '\\') || (*Char == '/')) {
+      Name = Char + 1;
+    }
+  }
+
+  return Name;
+}
+
+/**
   Manage MMI of a particular type.
 
   @param  HandlerType    Points to the handler type or NULL for root MMI handlers.
@@ -172,6 +205,8 @@ MmiManage (
   EFI_STATUS   ReturnStatus;
   BOOLEAN      WillReturn;
   EFI_STATUS   Status;
+  VOID         *TraceEntry;
+  CONST CHAR8  *TraceName;
 
   WillReturn   = FALSE;
   Status       = EFI_NOT_FOUND;
@@ -201,12 +236,24 @@ MmiManage (
   for (Link = Head->ForwardLink; Link != Head; Link = Link->ForwardLink) {
     MmiHandler = CR (Link, MMI_HANDLER, Link, MMI_HANDLER_SIGNATURE);
 
+    TraceEntry = (VOID *)(UINTN)MmiHandler->Handler;
+    TraceName  = GetCallbackImageName ((UINTN)TraceEntry);
+    DEBUG ((
+      DEBUG_INFO,
+      (HandlerType == NULL) ? "[MMI] --> %a Entry=%p root\n" : "[MMI] --> %a Entry=%p %g\n",
+      TraceName,
+      TraceEntry,
+      HandlerType
+      ));
+
     Status = MmiHandler->Handler (
                            (EFI_HANDLE)MmiHandler,
                            Context,
                            CommBuffer,
                            CommBufferSize
                            );
+
+    DEBUG ((DEBUG_INFO, "[MMI] <-- %a Entry=%p Status=%r\n", TraceName, TraceEntry, Status));
 
     switch (Status) {
       case EFI_INTERRUPT_PENDING:

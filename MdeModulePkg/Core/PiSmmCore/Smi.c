@@ -119,6 +119,39 @@ RemoveSmiHandler (
 }
 
 /**
+  Get the file name of the image that contains a handler, for trace messages.
+
+  @param  Address        The address of the handler
+
+  @return The file name without its path, or "(unknown)".
+
+**/
+STATIC
+CONST CHAR8 *
+GetCallbackImageName (
+  IN UINTN  Address
+  )
+{
+  UINTN        ImageBase;
+  CONST CHAR8  *Name;
+  CONST CHAR8  *Char;
+
+  ImageBase = PeCoffSearchImageBase (Address);
+  Name      = (ImageBase == 0) ? NULL : PeCoffLoaderGetPdbPointer ((VOID *)ImageBase);
+  if (Name == NULL) {
+    return "(unknown)";
+  }
+
+  for (Char = Name; *Char != '\0'; Char++) {
+    if ((*Char == '\\') || (*Char == '/')) {
+      Name = Char + 1;
+    }
+  }
+
+  return Name;
+}
+
+/**
   Manage SMI of a particular type.
 
   @param  HandlerType    Points to the handler type or NULL for root SMI handlers.
@@ -149,6 +182,8 @@ SmiManage (
   EFI_STATUS   ReturnStatus;
   BOOLEAN      WillReturn;
   EFI_STATUS   Status;
+  VOID         *TraceEntry;
+  CONST CHAR8  *TraceName;
 
   PERF_FUNCTION_BEGIN ();
   WillReturn   = FALSE;
@@ -179,12 +214,24 @@ SmiManage (
   for (Link = Head->ForwardLink; Link != Head; Link = Link->ForwardLink) {
     SmiHandler = CR (Link, SMI_HANDLER, Link, SMI_HANDLER_SIGNATURE);
 
+    TraceEntry = (VOID *)(UINTN)SmiHandler->Handler;
+    TraceName  = GetCallbackImageName ((UINTN)TraceEntry);
+    DEBUG ((
+      DEBUG_INFO,
+      (HandlerType == NULL) ? "[SMI] --> %a Entry=%p root\n" : "[SMI] --> %a Entry=%p %g\n",
+      TraceName,
+      TraceEntry,
+      HandlerType
+      ));
+
     Status = SmiHandler->Handler (
                            (EFI_HANDLE)SmiHandler,
                            Context,
                            CommBuffer,
                            CommBufferSize
                            );
+
+    DEBUG ((DEBUG_INFO, "[SMI] <-- %a Entry=%p Status=%r\n", TraceName, TraceEntry, Status));
 
     switch (Status) {
       case EFI_INTERRUPT_PENDING:
