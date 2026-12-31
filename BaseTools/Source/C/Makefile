@@ -25,9 +25,9 @@ APPLICATIONS = \
   VolInfo \
   DevicePath
 
-all: libs apps install
+all: libraries apps install
 
-libs: $(LIBRARIES)
+libraries: $(LIBRARIES)
 	@echo.
 	@echo ######################
 	@echo # Build libraries
@@ -64,7 +64,7 @@ clean:
 cleanall:
   @if defined PYTHON_COMMAND $(PYTHON_COMMAND) Makefiles\NmakeSubdirs.py cleanall $(LIBRARIES) $(APPLICATIONS)
   @if not defined PYTHON_COMMAND $(PYTHON_HOME)\python.exe Makefiles\NmakeSubdirs.py cleanall $(LIBRARIES) $(APPLICATIONS)
-# Next line protects the libs pseudo target from inadvertent GNU make activity
+# Next line removes the libs directory created by GNU make builds
   if exist libs RMDIR /S /Q libs
 
 !INCLUDE Makefiles\ms.rule
