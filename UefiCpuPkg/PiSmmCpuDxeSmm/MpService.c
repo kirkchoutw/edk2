@@ -508,6 +508,7 @@ BSPHandler (
     //
     // Wait for APs to arrive
     //
+    DEBUG ((DEBUG_INFO, "[SMI sync] --> BSP=%d waiting for APs to arrive\n", (UINT32)CpuIndex));
     SmmWaitForApArrival ();
 
     //
@@ -523,6 +524,8 @@ BSPHandler (
     // Wait for all APs of arrival at this point
     //
     SmmCpuSyncWaitForAPs (mSmmMpSyncData->SyncContext, ApCount, CpuIndex); /// #1: Wait APs
+    DEBUG ((DEBUG_INFO, "[SMI sync] <-- BSP=%d %d APs arrived\n", (UINT32)CpuIndex, (UINT32)ApCount));
+    DEBUG ((DEBUG_INFO, "[SMI sync] --> BSP=%d waiting for APs to get ready\n", (UINT32)CpuIndex));
 
     //
     // Signal all APs it's time for:
@@ -582,6 +585,7 @@ BSPHandler (
     // Wait for all APs of arrival at this point
     //
     SmmCpuSyncWaitForAPs (mSmmMpSyncData->SyncContext, ApCount, CpuIndex); /// #7: Wait APs
+    DEBUG ((DEBUG_INFO, "[SMI sync] <-- BSP=%d APs ready, calling MM core\n", (UINT32)CpuIndex));
   }
 
   //
@@ -598,6 +602,8 @@ BSPHandler (
   // Invoke SMM Foundation EntryPoint with the processor information context.
   //
   gSmmCpuPrivate->SmmCoreEntry (&gSmmCpuPrivate->SmmCoreEntryContext);
+
+  DEBUG ((DEBUG_INFO, "[SMI sync] --> BSP=%d MM core returned, waiting for APs to exit\n", (UINT32)CpuIndex));
 
   //
   // Make sure all APs have completed their pending none-block tasks
@@ -700,6 +706,7 @@ BSPHandler (
   // WaitForAllAps does not depend on the Present flag.
   //
   SmmCpuSyncWaitForAPs (mSmmMpSyncData->SyncContext, ApCount, CpuIndex); /// #13: Wait APs
+  DEBUG ((DEBUG_INFO, "[SMI sync] <-- BSP=%d APs exited\n", (UINT32)CpuIndex));
 
   //
   // At this point, all APs should have exited from APHandler().
