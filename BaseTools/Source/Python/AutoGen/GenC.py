@@ -1339,6 +1339,16 @@ def CreateLibraryConstructorCode(Info, AutoGenC, AutoGenH):
         if len(Lib.ConstructorList) <= 0:
             continue
         Dict = {'Function':Lib.ConstructorList}
+        #
+        # Trace: name the library right before its constructor runs. SEC and the cores are
+        # skipped because their constructors may run before debug output is ready.
+        #
+        if not Info.IsLibrary and Info.ModuleType in [SUP_MODULE_PEIM, SUP_MODULE_DXE_DRIVER, SUP_MODULE_DXE_RUNTIME_DRIVER,
+                                                      SUP_MODULE_DXE_SMM_DRIVER, SUP_MODULE_UEFI_DRIVER,
+                                                      SUP_MODULE_UEFI_APPLICATION, SUP_MODULE_MM_STANDALONE]:
+            ConstructorCallingString.Append(
+                '\n  DEBUG ((DEBUG_INFO, "[CTOR] %%a: %s (%s)\\n", gEfiCallerBaseName));' % (Lib.BaseName, ", ".join(Lib.ConstructorList))
+                )
         if Lib.ModuleType in [SUP_MODULE_BASE, SUP_MODULE_SEC]:
             ConstructorPrototypeString.Append(gLibraryStructorPrototype[SUP_MODULE_BASE].Replace(Dict))
             ConstructorCallingString.Append(gLibraryStructorCall[SUP_MODULE_BASE].Replace(Dict))
