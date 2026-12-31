@@ -938,6 +938,38 @@ CoreLoadedImageInfo (
 }
 
 /**
+  Get the file name of an image from its debug information, for trace messages.
+
+  @param  ImageHandle             The image handle
+
+  @return The file name without its path, or "(unknown)".
+
+**/
+CONST CHAR8 *
+CoreGetImageName (
+  IN EFI_HANDLE  ImageHandle
+  )
+{
+  LOADED_IMAGE_PRIVATE_DATA  *Image;
+  CONST CHAR8                *Name;
+  CONST CHAR8                *Char;
+
+  Image = CoreLoadedImageInfo (ImageHandle);
+  if ((Image == NULL) || (Image->ImageContext.PdbPointer == NULL)) {
+    return "(unknown)";
+  }
+
+  Name = Image->ImageContext.PdbPointer;
+  for (Char = Name; *Char != '\0'; Char++) {
+    if ((*Char == '\\') || (*Char == '/')) {
+      Name = Char + 1;
+    }
+  }
+
+  return Name;
+}
+
+/**
   Unloads EFI image from memory.
 
   @param  Image                   EFI image
@@ -1711,7 +1743,8 @@ CoreStartImage (
     // Call the image's entry point
     //
     Image->Started = TRUE;
-    Image->Status  = Image->EntryPoint (ImageHandle, Image->Info.SystemTable);
+    DEBUG ((DEBUG_INFO, "[IMAGE] --> %a Entry=%p\n", CoreGetImageName (ImageHandle), (VOID *)(UINTN)Image->EntryPoint));
+    Image->Status = Image->EntryPoint (ImageHandle, Image->Info.SystemTable);
 
     //
     // Add some debug information if the image returned with error.
@@ -1730,6 +1763,8 @@ CoreStartImage (
     //
     CoreExit (ImageHandle, Image->Status, 0, NULL);
   }
+
+  DEBUG ((DEBUG_INFO, "[IMAGE] <-- %a Status=%r\n", CoreGetImageName (ImageHandle), Image->Status));
 
   //
   // Image has completed.  Verify the tpl is the same

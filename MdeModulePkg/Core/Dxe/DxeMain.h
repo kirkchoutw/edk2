@@ -1367,6 +1367,19 @@ CoreUnloadImage (
   );
 
 /**
+  Get the file name of an image from its debug information, for trace messages.
+
+  @param  ImageHandle             The image handle
+
+  @return The file name without its path, or "(unknown)".
+
+**/
+CONST CHAR8 *
+CoreGetImageName (
+  IN EFI_HANDLE  ImageHandle
+  );
+
+/**
   Transfer control to a loaded image's entry point.
 
   @param  ImageHandle             Handle of image to be started.
