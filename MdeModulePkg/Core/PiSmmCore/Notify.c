@@ -22,11 +22,14 @@ SmmNotifyProtocol (
   PROTOCOL_ENTRY   *ProtEntry;
   PROTOCOL_NOTIFY  *ProtNotify;
   LIST_ENTRY       *Link;
+  EFI_STATUS       Status;
 
   ProtEntry = Prot->Protocol;
   for (Link = ProtEntry->Notify.ForwardLink; Link != &ProtEntry->Notify; Link = Link->ForwardLink) {
     ProtNotify = CR (Link, PROTOCOL_NOTIFY, Link, PROTOCOL_NOTIFY_SIGNATURE);
-    ProtNotify->Function (&ProtEntry->ProtocolID, Prot->Interface, Prot->Handle);
+    DEBUG ((DEBUG_INFO, "[SMM notify] --> %g Entry=%p\n", &ProtEntry->ProtocolID, (VOID *)(UINTN)ProtNotify->Function));
+    Status = ProtNotify->Function (&ProtEntry->ProtocolID, Prot->Interface, Prot->Handle);
+    DEBUG ((DEBUG_INFO, "[SMM notify] <-- %g Status=%r\n", &ProtEntry->ProtocolID, Status));
   }
 }
 

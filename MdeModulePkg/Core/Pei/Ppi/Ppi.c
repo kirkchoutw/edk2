@@ -983,6 +983,7 @@ ProcessNotify (
   EFI_GUID                   *SearchGuid;
   EFI_GUID                   *CheckGuid;
   EFI_PEI_NOTIFY_DESCRIPTOR  *NotifyDescriptor;
+  EFI_STATUS                 Status;
 
   for (Index1 = NotifyStartIndex; Index1 < NotifyStopIndex; Index1++) {
     if (NotifyType == EFI_PEI_PPI_DESCRIPTOR_NOTIFY_CALLBACK) {
@@ -1011,11 +1012,13 @@ ProcessNotify (
           SearchGuid,
           NotifyDescriptor->Notify
           ));
-        NotifyDescriptor->Notify (
-                            (EFI_PEI_SERVICES **)GetPeiServicesTablePointer (),
-                            NotifyDescriptor,
-                            (PrivateData->PpiData.PpiList.PpiPtrs[Index2].Ppi)->Ppi
-                            );
+        DEBUG ((DEBUG_INFO, "[PEI notify] --> %g Entry=%p\n", SearchGuid, NotifyDescriptor->Notify));
+        Status = NotifyDescriptor->Notify (
+                                     (EFI_PEI_SERVICES **)GetPeiServicesTablePointer (),
+                                     NotifyDescriptor,
+                                     (PrivateData->PpiData.PpiList.PpiPtrs[Index2].Ppi)->Ppi
+                                     );
+        DEBUG ((DEBUG_INFO, "[PEI notify] <-- %g Status=%r\n", SearchGuid, Status));
       }
     }
   }
